@@ -66,6 +66,30 @@ describe('normalizeOpenAIUsage', () => {
     expect(promptTotal(usage)).toBe(1000)
   })
 
+  it('accepts the DeepSeek-style prompt_cache_hit_tokens field', () => {
+    const usage = normalizeOpenAIUsage({
+      prompt_tokens: 100,
+      completion_tokens: 4,
+      prompt_cache_hit_tokens: 60
+    })!
+
+    expect(usage.inputTokens).toBe(40)
+    expect(usage.cacheReadTokens).toBe(60)
+    expect(promptTotal(usage)).toBe(100)
+  })
+
+  it('prefers an explicit standard zero over prompt_cache_hit_tokens', () => {
+    const usage = normalizeOpenAIUsage({
+      prompt_tokens: 100,
+      completion_tokens: 4,
+      prompt_tokens_details: { cached_tokens: 0 },
+      prompt_cache_hit_tokens: 60
+    })!
+
+    expect(usage.inputTokens).toBe(100)
+    expect(usage.cacheReadTokens).toBe(0)
+  })
+
   it('treats a prompt total smaller than the cache hit as already exclusive', () => {
     // Observed on the halo-cloud gateway: an OpenAI body carrying Anthropic
     // semantics. Subtracting here would drive the increment negative.
